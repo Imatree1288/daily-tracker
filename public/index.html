@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 440px; }
+    h1 { font-size: 1.4rem; margin: 0 0 12px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 10px; border: none; border-radius: 10px; background: var(--card);
+      color: var(--muted); font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; }
+    .card { background: var(--card); padding: 18px; border-radius: 14px; display: none; }
+    .card.active { display: block; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
+    input, select {
+      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155;
+      background: #0f172a; color: var(--text); font-size: 1rem;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkbox-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px;
+      background: #0f172a; border-radius: 8px; margin-top: 10px; cursor: pointer;
+    }
+    .checkbox-item input { width: 20px; height: 20px; margin: 0; }
+    .submit-btn {
+      width: 100%; margin-top: 18px; padding: 13px; border: none; border-radius: 10px;
+      background: var(--accent); color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer;
+    }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    #status { margin-top: 14px; font-size: 0.9rem; text-align: center; min-height: 22px; }
+    .passcode-bar { margin-bottom: 14px; }
+    .passcode-bar input { font-size: 0.9rem; padding: 8px 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Daily Tracker</h1>
+
+    <div class="passcode-bar">
+      <input type="password" id="passcode" placeholder="App Passcode (saved on device)" />
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('habits', this)">Habits</button>
+      <button class="tab-btn" onclick="switchTab('budget', this)">Budget</button>
+      <button class="tab-btn" onclick="switchTab('gym', this)">Gym</button>
+    </div>
+
+    <form id="habits" class="card active" onsubmit="submitForm(event, 'habits')">
+      <label>Date</label>
+      <input type="date" name="date" required />
+
+      <label class="checkbox-item">
+        <input type="checkbox" name="sleep" /> <span>Sleep 7h+</span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" name="study" /> <span>Study Session Completed</span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" name="gym" /> <span>Gym / Workout Done</span>
+      </label>
+
+      <button type="submit" class="submit-btn">Log Daily Habits</button>
+    </form>
+
+    <form id="budget" class="card" onsubmit="submitForm(event, 'budget')">
+      <label>Item</label>
+      <input type="text" name="item" placeholder="e.g. Chicken rice" required />
+
+      <div class="row">
+        <div>
+          <label>Amount (SGD)</label>
+          <input type="number" step="0.01" min="0" name="amount" placeholder="4.50" required />
+        </div>
+        <div>
+          <label>Category</label>
+          <select name="category">
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Gym</option>
+            <option>Shopping</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Date</label>
+      <input type="date" name="date" required />
+
+      <button type="submit" class="submit-btn">Log Expense</button>
+    </form>
+
+    <form id="gym" class="card" onsubmit="submitForm(event, 'gym')">
+      <label>Exercise</label>
+      <input type="text" name="exercise" placeholder="e.g. Bench Press" required />
+
+      <div class="row">
+        <div>
+          <label>Split</label>
+          <select name="split">
+            <option>Push</option>
+            <option>Pull</option>
+            <option>Legs</option>
+            <option>Upper</option>
+            <option>Lower</option>
+          </select>
+        </div>
+        <div>
+          <label>Weight (kg)</label>
+          <input type="number" step="0.5" min="0" name="weight" placeholder="60" required />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Sets</label>
+          <input type="number" min="1" name="sets" placeholder="3" required />
+        </div>
+        <div>
+          <label>Reps</label>
+          <input type="number" min="1" name="reps" placeholder="8" required />
+        </div>
+      </div>
+
+      <label>Date</label>
+      <input type="date" name="date" required />
+
+      <button type="submit" class="submit-btn">Log Gym Set</button>
+    </form>
+
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const todaySGT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore' }).format(new Date());
+    document.querySelectorAll('input[type="date"]').forEach(el => el.value = todaySGT);
+
+    const passInput = document.getElementById('passcode');
+    passInput.value = localStorage.getItem('tracker_passcode') || '';
+    passInput.addEventListener('input', () => localStorage.setItem('tracker_passcode', passInput.value));
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      document.getElementById('status').textContent = '';
+    }
+
+    async function submitForm(event, type) {
+      event.preventDefault();
+      const form = event.target;
+      const btn = form.querySelector('.submit-btn');
+      const status = document.getElementById('status');
+
+      btn.disabled = true;
+      status.style.color = '#94a3b8';
+      status.textContent = 'Syncing with Notion...';
+
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      if (type === 'habits') {
+        data.sleep = form.sleep.checked;
+        data.study = form.study.checked;
+        data.gym = form.gym.checked;
+      }
+
+      try {
+        const res = await fetch('/api/log', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-app-passcode': passInput.value
+          },
+          body: JSON.stringify({ type, data })
+        });
+
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || 'Request failed');
+
+        status.style.color = '#22c55e';
+        status.textContent = 'Saved to Notion!';
+        form.reset();
+        form.querySelector('input[type="date"]').value = todaySGT;
+      } catch (err) {
+        status.style.color = '#ef4444';
+        status.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
